@@ -1,0 +1,13 @@
+apiVersion: 1
+
+datasources:
+  - name: Ganache
+    type: grafana-simple-json-datasource
+    access: proxy
+    url: http://ganache:8545
+    isDefault: true
+    jsonData:
+      keepCookies: []
+    secureJsonData:
+      password: ""
+    editable: true

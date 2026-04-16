@@ -1,0 +1,53 @@
+{
+  "name": "dly-exchange-contracts",
+  "version": "0.1.0",
+  "description": "DLY Exchange Smart Contracts",
+  "main": "index.js",
+  "scripts": {
+    "compile": "truffle compile",
+    "test": "truffle test",
+    "test:integration": "truffle test test/integration/*.js",
+    "deploy:local": "truffle migrate --network development",
+    "deploy:sepolia": "truffle migrate --network sepolia",
+    "deploy:goerli": "truffle migrate --network goerli",
+    "deploy:mainnet": "truffle migrate --network mainnet",
+    "deploy:polygon": "truffle migrate --network polygon",
+    "deploy:polygonMumbai": "truffle migrate --network polygonMumbai",
+    "verify:sepolia": "truffle run verify DLYStaking DLYEscrow --network sepolia",
+    "verify:goerli": "truffle run verify DLYStaking DLYEscrow --network goerli",
+    "verify:mainnet": "truffle run verify DLYStaking DLYEscrow --network mainnet",
+    "verify:polygon": "truffle run verify DLYStaking DLYEscrow --network polygon",
+    "verify:polygonMumbai": "truffle run verify DLYStaking DLYEscrow --network polygonMumbai",
+    "lint:sol": "solhint 'contracts/**/*.sol'",
+    "lint:js": "eslint '**/*.js' --ignore-pattern node_modules/",
+    "format:check": "prettier --check '**/*.{js,json,sol}' --ignore-pattern node_modules/",
+    "format:write": "prettier --write '**/*.{js,json,sol}' --ignore-pattern node_modules/",
+    "security:scan": "truffle run mythx",
+    "node": "ganache-cli",
+    "clean": "rm -rf build/contracts"
+  },
+  "keywords": [
+    "solidity",
+    "ethereum",
+    "smart-contracts",
+    "staking",
+    "escrow"
+  ],
+  "author": "DLY Exchange",
+  "license": "MIT",
+  "devDependencies": {
+    "@openzeppelin/contracts": "^5.0.0",
+    "@truffle/hdwallet-provider": "^2.1.15",
+    "dotenv": "^16.3.1",
+    "eslint": "^8.56.0",
+    "eslint-config-prettier": "^9.1.0",
+    "ganache-cli": "^6.12.2",
+    "prettier": "^3.1.1",
+    "prettier-plugin-solidity": "^1.2.0",
+    "solhint": "^4.0.0",
+    "truffle": "^5.11.5",
+    "truffle-assertions": "^0.9.2",
+    "truffle-flattener": "^1.6.0",
+    "truffle-plugin-verify": "^0.6.3"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(xargs grep:*)",
+      "Bash(npm test:*)",
+      "Bash(npx jest:*)",
+      "Bash(find D:Daily_Exchangedly-exchangeappswebcomponents -name *.tsx -type f)",
+      "Bash(dir:*)",
+      "Bash(npm run:*)",
+      "Bash(npm install:*)",
+      "Bash(npx tsx:*)",
+      "Bash(npm view:*)",
+      "Bash(docker-compose build:*)",
+      "Bash(npm cache:*)",
+      "Bash(pkill -f \"tsx watch src/server.ts\")",
+      "Bash(cd:*)",
+      "Bash(npm:*)",
+      "Bash(npx next:*)",
+      "Bash(node -e \":*)"
+    ]
+  }
+}

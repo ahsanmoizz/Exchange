@@ -1,0 +1,35 @@
+{
+  "name": "dly-exchange",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:web\" \"npm run dev:api\"",
+    "dev:web": "npm run dev --workspace=web",
+    "dev:api": "npm run dev --workspace=api",
+    "build": "npm run build --workspaces",
+    "start": "concurrently \"npm run start --workspace=web\" \"npm run start --workspace=api\"",
+    "lint": "npm run lint --workspaces",
+    "test": "npm run test --workspaces",
+    "test:unit": "concurrently \"npm run test --workspace=web\" \"npm run test --workspace=api\"",
+    "test:e2e": "npm run test:e2e --workspace=web",
+    "test:coverage": "concurrently \"npm run test:coverage --workspace=web\" \"npm run test:coverage --workspace=api\"",
+    "test:docker": "docker-compose -f docker-compose.test.yml up --build --abort-on-container-exit",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f",
+    "docker:test": "docker-compose -f docker-compose.test.yml up -d",
+    "docker:test-down": "docker-compose -f docker-compose.test.yml down"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  }
+}

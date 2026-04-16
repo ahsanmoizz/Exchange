@@ -1,0 +1,298 @@
+name: Smart Contract CI/CD
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+
+env:
+  NODE_VERSION: '18'
+  TRUFFLE_VERSION: '5.11.5'
+  SOLC_VERSION: '0.8.19'
+
+jobs:
+  test:
+    name: Run Tests
+    runs-on: ubuntu-latest
+
+    services:
+      ganache:
+        image: trufflesuite/ganache-cli:latest
+        options: >-
+          --publish 8545:8545
+          --health-cmd "curl -f http://localhost:8545 || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 8545:8545
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Wait for Ganache
+      run: |
+        for i in {1..30}; do
+          if curl -s http://localhost:8545 > /dev/null; then
+            echo "Ganache is ready"
+            break
+          fi
+          echo "Waiting for Ganache... ($i/30)"
+          sleep 2
+        done
+
+    - name: Run unit tests
+      run: npm test
+      env:
+        NODE_ENV: test
+        REPORT_GAS: true
+
+    - name: Run integration tests
+      run: npm run test:integration
+      env:
+        NODE_ENV: test
+
+    - name: Upload test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: test-results
+        path: |
+          test-reports/
+          coverage/
+        retention-days: 7
+
+  security-scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Install security tools
+      run: |
+        npm install -g slither-analyzer
+        pip3 install slither-analyzer
+
+    - name: Run Slither analysis
+      run: |
+        mkdir -p security-reports
+        slither . --exclude-informational --exclude-low --json security-reports/slither-report.json || true
+
+    - name: Run MythX analysis (if API key available)
+      if: env.MYTHX_API_KEY != ''
+      run: |
+        npm run security:scan
+      env:
+        MYTHX_API_KEY: ${{ secrets.MYTHX_API_KEY }}
+
+    - name: Upload security reports
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: security-reports
+        path: security-reports/
+        retention-days: 30
+
+  lint:
+    name: Lint and Format
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Run Solidity linter
+      run: npm run lint:sol
+
+    - name: Run JavaScript linter
+      run: npm run lint:js
+
+    - name: Check formatting
+      run: npm run format:check
+
+  build:
+    name: Build Contracts
+    runs-on: ubuntu-latest
+    needs: [test, security-scan, lint]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Compile contracts
+      run: npm run compile
+
+    - name: Generate build artifacts
+      run: |
+        mkdir -p build
+        cp -r build/contracts/* build/ || true
+        echo "Build completed at $(date)" > build/build-info.txt
+
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: contract-build
+        path: build/
+        retention-days: 30
+
+  deploy-testnet:
+    name: Deploy to Testnet
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    strategy:
+      matrix:
+        network: [sepolia, goerli, polygonMumbai]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Download build artifacts
+      uses: actions/download-artifact@v4
+      with:
+        name: contract-build
+        path: build/
+
+    - name: Deploy to ${{ matrix.network }}
+      run: |
+        npm run deploy:${{ matrix.network }}
+      env:
+        MNEMONIC: ${{ secrets.MNEMONIC }}
+        INFURA_API_KEY: ${{ secrets.INFURA_API_KEY }}
+        ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+        POLYGONSCAN_API_KEY: ${{ secrets.POLYGONSCAN_API_KEY }}
+
+    - name: Verify contracts on ${{ matrix.network }}
+      run: |
+        npm run verify:${{ matrix.network }}
+      env:
+        ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+        POLYGONSCAN_API_KEY: ${{ secrets.POLYGONSCAN_API_KEY }}
+
+  deploy-mainnet:
+    name: Deploy to Mainnet
+    runs-on: ubuntu-latest
+    needs: deploy-testnet
+    if: github.event_name == 'workflow_dispatch'
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Download build artifacts
+      uses: actions/download-artifact@v4
+      with:
+        name: contract-build
+        path: build/
+
+    - name: Deploy to Ethereum Mainnet
+      run: npm run deploy:mainnet
+      env:
+        MNEMONIC: ${{ secrets.MNEMONIC }}
+        INFURA_API_KEY: ${{ secrets.INFURA_API_KEY }}
+        ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+
+    - name: Deploy to Polygon Mainnet
+      run: npm run deploy:polygon
+      env:
+        MNEMONIC: ${{ secrets.MNEMONIC }}
+        INFURA_API_KEY: ${{ secrets.INFURA_API_KEY }}
+        POLYGONSCAN_API_KEY: ${{ secrets.POLYGONSCAN_API_KEY }}
+
+    - name: Verify contracts
+      run: |
+        npm run verify:mainnet
+        npm run verify:polygon
+      env:
+        ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+        POLYGONSCAN_API_KEY: ${{ secrets.POLYGONSCAN_API_KEY }}
+
+  notify:
+    name: Notify Status
+    runs-on: ubuntu-latest
+    needs: [test, security-scan, lint, build]
+    if: always()
+
+    steps:
+    - name: Send Slack notification
+      if: failure()
+      uses: 8398a7/action-slack@v3
+      with:
+        status: ${{ job.status }}
+        author_name: DLY Contracts CI/CD
+        fields: repo,message,commit,author,action
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+    - name: Send Discord notification
+      if: failure()
+      uses: sarisia/actions-status-discord@v1
+      with:
+        webhook: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        title: "DLY Contracts CI/CD Failed"
+        description: "Workflow failed on ${{ github.ref }}"
+        color: "0xFF0000"
+        username: "DLY Bot"
+        avatar_url: "https://github.com/octocat.png"

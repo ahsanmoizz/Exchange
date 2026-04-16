@@ -1,0 +1,24 @@
+{
+  "dashboard": {
+    "title": "DLY Contracts Dashboard",
+    "panels": [
+      {
+        "title": "Blockchain Health",
+        "type": "stat",
+        "targets": [{"refId": "A", "query": "eth_blockNumber"}],
+        "fieldConfig": {"defaults": {"unit": "none", "thresholds": {"steps": [{"color": "red", "value": null}, {"color": "green", "value": 0}]}}}
+      },
+      {
+        "title": "Gas Usage",
+        "type": "graph",
+        "targets": [{"refId": "A", "query": "eth_gasPrice"}],
+        "fieldConfig": {"defaults": {"unit": "wei"}}
+      },
+      {
+        "title": "Active Accounts",
+        "type": "piechart",
+        "targets": [{"refId": "A", "query": "eth_accounts"}]
+      }
+    ]
+  }
+}

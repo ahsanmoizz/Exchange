@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  postgres-test:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: dly_exchange_test
+      POSTGRES_USER: dly_user
+      POSTGRES_PASSWORD: dly_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-test-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dly_user -d dly_exchange_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis-test:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api-test:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile.test
+    environment:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://dly_user:dly_password@postgres-test:5432/dly_exchange_test
+      REDIS_URL: redis://redis-test:6379
+      JWT_SECRET: test-jwt-secret-123
+      PORT: 3001
+    ports:
+      - "3002:3001"
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+      redis-test:
+        condition: service_healthy
+    volumes:
+      - ./apps/api:/app
+      - /app/node_modules
+
+  web-test:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile.test
+    environment:
+      NODE_ENV: test
+      NEXT_PUBLIC_API_URL: http://localhost:3002
+      PORT: 3000
+    ports:
+      - "3003:3000"
+    depends_on:
+      - api-test
+    volumes:
+      - ./apps/web:/app
+      - /app/node_modules
+
+volumes:
+  postgres-test-data:

@@ -1,0 +1,57 @@
+{
+  "phase": 5,
+  "timestamp": "2026-04-13T20:43:22.220Z",
+  "status": "complete",
+  "files": [
+    {
+      "file": "DLYStaking.sol",
+      "exists": true,
+      "sizeKB": "14.00"
+    },
+    {
+      "file": "DLYEscrow.sol",
+      "exists": true,
+      "sizeKB": "20.12"
+    },
+    {
+      "file": "MockDLYToken.sol",
+      "exists": true,
+      "sizeKB": "1.12"
+    },
+    {
+      "file": "package.json",
+      "exists": true,
+      "sizeKB": "0.87"
+    },
+    {
+      "file": "hardhat.config.js",
+      "exists": true,
+      "sizeKB": "1.96"
+    },
+    {
+      "file": ".env.example",
+      "exists": true,
+      "sizeKB": "0.81"
+    },
+    {
+      "file": "README.md",
+      "exists": true,
+      "sizeKB": "7.53"
+    },
+    {
+      "file": "scripts/deploy.js",
+      "exists": true,
+      "sizeKB": "4.83"
+    },
+    {
+      "file": "test/Staking.test.js",
+      "exists": true,
+      "sizeKB": "9.53"
+    }
+  ],
+  "statistics": {
+    "totalLines": 1037,
+    "totalFunctions": 34,
+    "solidityFiles": 3
+  }
+}

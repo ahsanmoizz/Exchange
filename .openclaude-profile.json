@@ -1,0 +1,9 @@
+{
+  "profile": "openai",
+  "env": {
+    "OPENAI_BASE_URL": "https://api.deepseek.com/v1",
+    "OPENAI_MODEL": "deepseek-chat",
+    "OPENAI_API_KEY": "sk-e79eaf3bb4674eb5bd140914357dec6b"
+  },
+  "createdAt": "2026-04-14T17:57:33.087Z"
+}

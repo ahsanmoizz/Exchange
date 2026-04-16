@@ -1,0 +1,89 @@
+version: '3.8'
+
+services:
+  # Ganache local blockchain
+  ganache:
+    build: .
+    container_name: dly-ganache
+    command: npx ganache-cli --host 0.0.0.0 --port 8545 --networkId 5777 --accounts 10 --defaultBalanceEther 1000 --deterministic
+    ports:
+      - "8545:8545"
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+    environment:
+      - NODE_ENV=development
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:8545', (r) => {if (r.statusCode === 200) process.exit(0); else process.exit(1);})"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Truffle development environment
+  truffle:
+    build: .
+    container_name: dly-truffle
+    depends_on:
+      ganache:
+        condition: service_healthy
+    command: sh -c "sleep 10 && npm run deploy:local"
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+    environment:
+      - NODE_ENV=development
+      - DLY_TOKEN_ADDRESS=0x0000000000000000000000000000000000000000
+    working_dir: /app
+
+  # Test runner
+  test:
+    build: .
+    container_name: dly-contract-tests
+    depends_on:
+      ganache:
+        condition: service_healthy
+    command: sh -c "sleep 15 && npm test"
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+    environment:
+      - NODE_ENV=test
+      - REPORT_GAS=false
+    working_dir: /app
+
+  # Security scanner (MythX)
+  security-scanner:
+    build: .
+    container_name: dly-security-scanner
+    depends_on:
+      truffle:
+        condition: service_completed_successfully
+    command: sh -c "echo 'Security scanning would run here with MythX or Slither' && sleep 5"
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+    environment:
+      - NODE_ENV=development
+      - MYTHX_API_KEY=${MYTHX_API_KEY:-}
+    working_dir: /app
+
+  # Monitoring dashboard (optional)
+  monitor:
+    image: grafana/grafana:latest
+    container_name: dly-monitor
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_INSTALL_PLUGINS=grafana-piechart-panel
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/dashboards:/etc/grafana/provisioning/dashboards
+      - ./monitoring/datasources:/etc/grafana/provisioning/datasources
+    depends_on:
+      - ganache
+
+volumes:
+  node_modules:
+  grafana-data:
